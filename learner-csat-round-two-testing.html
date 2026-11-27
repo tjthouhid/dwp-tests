@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSAT Round Two</title>
+<style>
+  :root {
+    --paper: #f3f5f8;
+    --card: #ffffff;
+    --ink: #1b2430;
+    --muted: #5c6b7c;
+    --line: #e2e7ef;
+    --orange: #e4570e;
+    --orange-soft: #fff1e8;
+    --ok: #157347;
+    --ok-soft: #e8f6ee;
+    --bad: #b42318;
+    --bad-soft: #fdeceb;
+    --skip: #8a5a00;
+    --skip-soft: #fff6de;
+    --shadow: 0 18px 40px rgba(27, 36, 48, 0.06);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font: 17px/1.5 "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+  .app { display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
+  aside {
+    background: #fff;
+    border-right: 1px solid var(--line);
+    padding: 28px 18px 24px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow: auto;
+  }
+  .brand { padding: 0 10px 18px; }
+  .brand h1 { margin: 0; font-size: 22px; letter-spacing: -0.03em; line-height: 1.2; }
+  .brand p { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+  .progress-line { height: 8px; background: var(--line); border-radius: 99px; margin: 16px 10px 6px; overflow: hidden; }
+  .progress-line span { display: block; height: 100%; background: var(--orange); width: 0; }
+  .progress-caption { margin: 0 10px 18px; color: var(--muted); font-size: 13px; }
+  .jump { width: calc(100% - 20px); margin: 0 10px 16px; }
+  .ask { margin: 0 0 10px; font-weight: 700; }
+  nav { display: flex; flex-direction: column; gap: 18px; }
+  .nav-group h2 { margin: 0 8px 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .nav-item {
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .nav-item:hover { background: var(--paper); }
+  .nav-item.current { background: var(--orange-soft); }
+  .dot {
+    width: 22px; height: 22px; border-radius: 50%; flex: none; margin-top: 1px;
+    border: 2px solid #c5ced8; background: #fff;
+  }
+  .dot.pass { background: var(--ok); border-color: var(--ok); }
+  .dot.fail { background: var(--bad); border-color: var(--bad); }
+  .dot.blocked { background: var(--skip); border-color: var(--skip); }
+  .nav-item span.title { font-size: 14.5px; line-height: 1.35; }
+  main { padding: 36px 40px 64px; max-width: 860px; }
+  .card {
+    background: var(--card);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+    padding: 32px 34px;
+  }
+  .kicker { margin: 0 0 8px; color: var(--orange); font-weight: 600; font-size: 14px; }
+  h2.screen-title { margin: 0 0 10px; font-size: 32px; letter-spacing: -0.035em; line-height: 1.15; }
+  .lede { margin: 0 0 22px; color: #334155; font-size: 18px; max-width: 38em; }
+  .need { display: grid; gap: 12px; margin: 0 0 26px; }
+  .need article {
+    display: grid;
+    grid-template-columns: 42px 1fr;
+    gap: 12px;
+    align-items: start;
+    background: var(--paper);
+    border-radius: 14px;
+    padding: 14px 16px;
+  }
+  .need strong { display: block; }
+  .need p { margin: 2px 0 0; color: var(--muted); }
+  .mark {
+    width: 42px; height: 42px; border-radius: 12px;
+    display: grid; place-items: center;
+    background: #fff; font-weight: 700; color: var(--orange);
+  }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 22px; }
+  label.field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+  label.field span.hint { font-weight: 400; color: var(--muted); }
+  input[type="text"], input[type="date"], select, textarea {
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-weight: 400;
+  }
+  textarea { width: 100%; min-height: 88px; resize: vertical; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .primary, .ghost, .choice {
+    border-radius: 12px;
+    padding: 12px 16px;
+    border: 1px solid transparent;
+  }
+  .primary { background: var(--orange); color: #fff; border-color: var(--orange); font-weight: 650; }
+  .primary:hover { background: #c94b0b; }
+  .ghost { background: #fff; border-color: var(--line); }
+  .ghost:hover { background: var(--paper); }
+  .steps { margin: 0 0 18px; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .steps li {
+    display: grid;
+    grid-template-columns: 32px 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+  .steps li i {
+    font-style: normal;
+    width: 32px; height: 32px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--ink); color: #fff; font-size: 14px; font-weight: 700;
+  }
+  .see {
+    background: var(--ok-soft);
+    border-radius: 16px;
+    padding: 16px 18px;
+    margin-bottom: 22px;
+  }
+  .see strong { display: block; margin-bottom: 4px; color: var(--ok); }
+  .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .choice {
+    background: #fff;
+    border: 2px solid var(--line);
+    text-align: left;
+    min-height: 72px;
+  }
+  .choice small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+  .choice.pass.active { background: var(--ok-soft); border-color: var(--ok); }
+  .choice.fail.active { background: var(--bad-soft); border-color: var(--bad); }
+  .choice.blocked.active { background: var(--skip-soft); border-color: var(--skip); }
+  .note-label { display: block; font-weight: 600; margin-bottom: 6px; }
+  .footer-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 18px; }
+  .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 8px 0 22px; }
+  .summary article { border-radius: 16px; padding: 16px; }
+  .summary .n { font-size: 36px; letter-spacing: -0.04em; line-height: 1; }
+  .summary .ok { background: var(--ok-soft); }
+  .summary .bad { background: var(--bad-soft); }
+  .summary .skip { background: var(--skip-soft); }
+  .problem-list { margin: 0 0 20px; padding-left: 18px; }
+  .problem-list li { margin: 6px 0; }
+  .saved-note { color: var(--muted); font-size: 14px; margin: 14px 0 0; }
+  .result-box {
+    width: 100%;
+    min-height: 220px;
+    margin: 8px 0 16px;
+    font: 13px/1.45 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    background: #f8fafc;
+    white-space: pre;
+  }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 999px;
+    opacity: 0; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+  .print-sheet { display: none; }
+  @media (min-width: 901px) {
+    .jump { display: none; }
+  }
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    aside { position: relative; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    nav { display: none; }
+    main { padding: 20px 16px 40px; }
+    .card { padding: 22px 18px; border-radius: 18px; }
+    h2.screen-title { font-size: 26px; }
+    .fields, .choices, .summary { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+  @media print {
+    .app { display: none; }
+    .print-sheet { display: block; padding: 24px; }
+    .print-sheet h1 { margin: 0 0 8px; }
+    .print-sheet article { break-inside: avoid; border-top: 1px solid #ccc; padding: 12px 0; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">
+      <h1>CSAT round two</h1>
+      <p>Work through the list. Your answers stay in this browser.</p>
+    </div>
+    <div class="progress-line" aria-hidden="true"><span id="bar"></span></div>
+    <p class="progress-caption" id="caption">Not started</p>
+    <select class="jump" id="jump" aria-label="Jump to a check"></select>
+    <nav id="nav"></nav>
+  </aside>
+  <main>
+    <div class="card" id="stage"></div>
+  </main>
+</div>
+<div class="print-sheet" id="print-sheet"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const GROUPS = [
+  {
+    title: 'Before you start',
+    cases: [
+      {
+        id: 'S1',
+        title: 'Have the round-two test logins ready',
+        steps: [
+          'Use the logins from the “Test learners for Learner feedback (CSAT)” request (round two). Each check names the login to use, for example CSAT-08.',
+          'Learners from the first round can be reused, but anything they already rated or skipped will not be asked again. Use fresh learners for the order checks if you can.'
+        ],
+        see: 'You have the learner logins (CSAT-01 to CSAT-29), the two organisation owners (CSAT-ORG-1 and CSAT-ORG-2) and the two admin logins. This is set-up only; mark It worked once you are ready.'
+      }
+    ]
+  },
+  {
+    title: 'Order: oldest first, smaller first',
+    cases: [
+      {
+        id: 'O1',
+        title: 'Two finished courses: the oldest comes first',
+        steps: [
+          'Sign in to the learner site as CSAT-08 (two courses completed on different days) and wait about 3 seconds on My Courses.',
+          'Note the course name in the first box, rate it, then look at the second box.'
+        ],
+        see: 'The first box (“1 of 2”) is the course that was finished first, the older one. The second (“2 of 2”) is the newer one.'
+      },
+      {
+        id: 'O2',
+        title: 'Two-day event: the days first, the whole event last',
+        steps: [
+          'Sign in to the learner site as CSAT-20 (two-day event, both days finished) and wait about 3 seconds on My Courses.',
+          'Rate each box in turn and note the order.'
+        ],
+        see: 'Three boxes in this order: “How would you rate this session?” for Day 1, then for Day 2, then “How would you rate this event?” for the whole event.'
+      },
+      {
+        id: 'O3',
+        title: 'Three-day event: Day 1, Day 2, Day 3, then the event',
+        steps: [
+          'Sign in to the learner site as CSAT-25 (three-day event, all finished) and wait about 3 seconds on My Courses.',
+          'Rate each box in turn and note the order.'
+        ],
+        see: 'Four boxes, counting up to “4 of 4”: Day 1, Day 2, Day 3, then the whole event last.'
+      },
+      {
+        id: 'O4',
+        title: 'Different kinds together: still oldest first',
+        steps: [
+          'Sign in to the learner site as CSAT-01 (a course, a one-day event and a resource all finished yesterday) and wait about 3 seconds on My Courses.',
+          'Note the order of the three boxes.'
+        ],
+        see: 'Three boxes. Anything that finished earlier comes first. If they finished at the same time, the smaller thing comes first: resource, then event, then course.'
+      }
+    ]
+  },
+  {
+    title: 'Who is asked',
+    cases: [
+      {
+        id: 'W1',
+        title: 'A failed course is asked about',
+        steps: [
+          'Sign in to the learner site as CSAT-10 (courses in progress, not started, failed, expired, and one completed 40+ days ago) and wait about 3 seconds on My Courses.'
+        ],
+        see: 'Exactly one box, for the Failed course: “How would you rate this course?”. Nothing about the other courses.'
+      },
+      {
+        id: 'W2',
+        title: 'An event marked Completed early is asked about',
+        steps: [
+          'Sign in to the learner site as CSAT-15 (event whose end time is still in the future, but marked Completed) and wait about 3 seconds on My Courses.'
+        ],
+        see: 'A box says “How would you rate this event?” with the event name, even though its end time has not passed.'
+      },
+      {
+        id: 'W3',
+        title: 'Learners on the DWP-only setting (only if the server uses it)',
+        steps: [
+          'Ask the developer whether the server is set to ask DWP learners only (CSAT_AUDIENCE=dwp). If not, mark this “I couldn’t try this”.',
+          'If it is: sign in as CSAT-05 (DWP learner), then as CSAT-06 (not DWP).'
+        ],
+        see: 'With the DWP-only setting, CSAT-05 is asked as normal and CSAT-06 gets no pop-up at all.'
+      }
+    ]
+  },
+  {
+    title: 'Testimonial tick box (DWP learners only)',
+    cases: [
+      {
+        id: 'T1',
+        title: 'A DWP learner can offer a testimonial',
+        steps: [
+          'Sign in to the learner site as CSAT-05 (DWP learner) and wait about 3 seconds on My Courses.',
+          'Pick stars and leave the comment empty. Then type a comment.',
+          'Tick “You can use my comment as a testimonial (first name only).” and submit.'
+        ],
+        see: 'No tick box while the comment is empty. It appears once you type. After submitting you see “Thanks for your feedback!”.'
+      },
+      {
+        id: 'T2',
+        title: 'Other learners never see the tick box',
+        steps: [
+          'Sign in to the learner site as CSAT-01 or CSAT-06 (not DWP learners) and wait about 3 seconds on My Courses.',
+          'Pick stars and type a comment.'
+        ],
+        see: 'No testimonial tick box at all, even with a comment. Submitting works as normal.'
+      },
+      {
+        id: 'T3',
+        title: 'The admin report shows who agreed',
+        steps: [
+          'Sign in to the admin site as CSAT-ADMIN-1 and open Quality → Learner feedback (CSAT).',
+          'Find the ratings from T1 and T2 in the list.'
+        ],
+        see: 'Testimonial OK says Yes for the DWP learner who ticked the box (T1), and No for the other learner (T2).'
+      }
+    ]
+  },
+  {
+    title: 'Admin report fixes',
+    cases: [
+      {
+        id: 'A1',
+        title: 'Events show a brand',
+        steps: [
+          'As CSAT-ADMIN-1, open Quality → Learner feedback (CSAT).',
+          'Look at the Brand column for event and session ratings that belong to a branded course (for example IOSH).'
+        ],
+        see: 'Event and session ratings show the brand of the course they belong to, for example IOSH, instead of being blank. (Events not linked to any course can still be blank.)'
+      },
+      {
+        id: 'A2',
+        title: 'One name per format: EL, IP or VC',
+        steps: [
+          'Open the CSAT by → Format tab.',
+          'Open Columns, switch on Format, and look at the list. Then open the Format filter.'
+        ],
+        see: 'Only EL (e-learning), IP (in person) and VC (virtual classroom) appear, plus resource types such as Quiz. Never “Face-to-face”, “In person” on its own, “physical” or “virtual”. Older ratings show the new names too.'
+      },
+      {
+        id: 'A3',
+        title: 'The Testimonial OK filter has no blank option',
+        steps: [
+          'Click Add filter → Testimonial OK.'
+        ],
+        see: 'Only two options: Yes and No. No empty option.'
+      },
+      {
+        id: 'A4',
+        title: 'Nothing else changed',
+        steps: [
+          'Change the period, click the Courses / Events / Sessions / Resources tabs, search, sort and export a few ticked rows.'
+        ],
+        see: 'Everything still works as in the first round: the numbers, breakdowns and list follow the tabs and period, and Export gives the ticked rows.'
+      }
+    ]
+  },
+  {
+    title: 'Organisation portal (new)',
+    cases: [
+      {
+        id: 'P1',
+        title: 'An organisation owner sees their own organisation’s feedback',
+        steps: [
+          'Sign in to the learner site as CSAT-ORG-1 (organisation owner).',
+          'Open Data → Learner feedback.'
+        ],
+        see: 'The same report as the admin site: CSAT %, average, ratings, comments, star breakdown, CSAT by tabs and the list. Only this organisation’s learners appear. There is no Organisation tab or column, and no Testimonial OK column.'
+      },
+      {
+        id: 'P2',
+        title: 'The numbers match the admin report',
+        steps: [
+          'In the admin site, filter the learner feedback list to CSAT-ORG-1’s organisation.',
+          'Compare the number of ratings and the CSAT % with what CSAT-ORG-1 sees (same period and tab).'
+        ],
+        see: 'The ratings count and CSAT % are the same in both.'
+      },
+      {
+        id: 'P3',
+        title: 'Another organisation sees only its own',
+        steps: [
+          'Sign in as CSAT-ORG-2 (owner of a different organisation) and open Data → Learner feedback.'
+        ],
+        see: 'Only CSAT-ORG-2’s organisation feedback. None of CSAT-ORG-1’s learners or comments appear.'
+      },
+      {
+        id: 'P4',
+        title: 'Ordinary learners cannot open it',
+        steps: [
+          'Sign in as CSAT-04 (ordinary learner). Look for Data → Learner feedback.',
+          'Open /data/learner-feedback directly in the address bar.'
+        ],
+        see: 'No Learner feedback link, and opening the address does not show any feedback.'
+      },
+      {
+        id: 'P5',
+        title: 'Search, filter and export work for owners',
+        steps: [
+          'As CSAT-ORG-1, search for a learner, add a Rating filter, then tick a few rows and click Export.'
+        ],
+        see: 'The list narrows as expected and the exported file contains only this organisation’s rows.'
+      }
+    ]
+  },
+  {
+    title: 'Quick check that nothing broke',
+    cases: [
+      {
+        id: 'Q1',
+        title: 'The pop-up and its buttons still work',
+        steps: [
+          'Sign in to the learner site as CSAT-02 and wait about 3 seconds on My Courses.',
+          'Press Skip on the first box. Sign out and in again.',
+          'Sign in to the learner site as CSAT-03 and wait about 3 seconds on My Courses. Press Later.'
+        ],
+        see: 'Skip: that item is not asked again. Later: the pop-up stays away until the browser is closed.'
+      },
+      {
+        id: 'Q2',
+        title: 'Rating from the event page still works',
+        steps: [
+          'As CSAT-11, open the finished event on My events and use the Your feedback card.'
+        ],
+        see: 'The card lists what can be rated with Rate buttons; after rating, the item shows its stars. There is no Skip button on the card.'
+      },
+      {
+        id: 'Q3',
+        title: 'Admin access is unchanged',
+        steps: [
+          'Sign in as CSAT-ADMIN-2 (Business Development) and look for the Quality menu.'
+        ],
+        see: 'No Quality menu, and opening /admin/quality/learner-feedback shows “Access denied”, unless an IW Owner has given that role Quality → View Feedback.'
+      }
+    ]
+  }
+];
+
+const STORAGE_KEY = 'ut-cea-192-csat-round-two-v1';
+const STATUS_LABEL = { pass: 'It worked', fail: 'Something’s wrong', blocked: 'I couldn’t try this', '': 'Not checked' };
+
+const state = loadState();
+
+function loadState() {
+  const empty = { meta: {}, cases: {}, screen: 'welcome', index: 0 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    return saved ? { ...empty, ...saved, meta: saved.meta || {}, cases: saved.cases || {} } : empty;
+  } catch {
+    return empty;
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  renderChrome();
+}
+
+function allCases() {
+  return GROUPS.flatMap((group) => group.cases);
+}
+
+function caseAt(index) {
+  return allCases()[index];
+}
+
+function caseState(id) {
+  state.cases[id] = state.cases[id] || { status: '', notes: '' };
+  return state.cases[id];
+}
+
+function totals() {
+  const counts = { pass: 0, fail: 0, blocked: 0, done: 0, total: allCases().length };
+  allCases().forEach((item) => {
+    const status = caseState(item.id).status;
+    if (status) {
+      counts[status] += 1;
+      counts.done += 1;
+    }
+  });
+  return counts;
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+}
+
+function groupFor(index) {
+  let cursor = 0;
+  for (const group of GROUPS) {
+    if (index < cursor + group.cases.length) return { group, place: index - cursor + 1 };
+    cursor += group.cases.length;
+  }
+  return { group: GROUPS[0], place: 1 };
+}
+
+function renderChrome() {
+  const counts = totals();
+  document.getElementById('bar').style.width = `${(counts.done / counts.total) * 100}%`;
+  document.getElementById('caption').textContent = counts.done === 0
+    ? `${counts.total} checks`
+    : `${counts.done} of ${counts.total} checked`;
+
+  document.getElementById('nav').innerHTML = GROUPS.map((group) => `
+    <div class="nav-group">
+      <h2>${escapeHtml(group.title)}</h2>
+      ${group.cases.map((item) => {
+        const index = allCases().findIndex((candidate) => candidate.id === item.id);
+        const status = caseState(item.id).status;
+        const current = state.screen === 'check' && state.index === index ? 'current' : '';
+        return `<button type="button" class="nav-item ${current}" data-goto="${index}">
+          <i class="dot ${status}"></i>
+          <span class="title">${escapeHtml(item.title)}</span>
+        </button>`;
+      }).join('')}
+    </div>
+  `).join('');
+
+  const jump = document.getElementById('jump');
+  const currentValue = state.screen === 'welcome' ? 'welcome' : state.screen === 'done' ? 'done' : String(state.index);
+  jump.innerHTML = `<option value="welcome">Start here</option>` + allCases().map((item, index) => {
+    const status = caseState(item.id).status;
+    const mark = status === 'pass' ? '✓ ' : status === 'fail' ? '! ' : status === 'blocked' ? '– ' : '';
+    return `<option value="${index}">${mark}${escapeHtml(item.title)}</option>`;
+  }).join('') + `<option value="done">After the test</option>`;
+  jump.value = currentValue;
+
+  renderPrint();
+}
+
+function renderPrint() {
+  const meta = state.meta;
+  document.getElementById('print-sheet').innerHTML = `
+    <h1>CSAT round two check</h1>
+    <p>${escapeHtml(meta.tester || 'Name not given')} · ${escapeHtml(meta.environment || 'Place not given')} · ${escapeHtml(meta.date || '')}</p>
+    <p>${escapeHtml(meta.accounts || '')}</p>
+    ${allCases().map((item) => {
+      const current = caseState(item.id);
+      return `<article><strong>${escapeHtml(item.title)}</strong> — ${escapeHtml(STATUS_LABEL[current.status])}${current.notes ? `<br>${escapeHtml(current.notes)}` : ''}</article>`;
+    }).join('')}
+  `;
+}
+
+function field(name, label, hint, control) {
+  return `<label class="field">${label}${hint ? `<span class="hint">${hint}</span>` : ''}${control.replace('VALUE', escapeHtml(state.meta[name] || ''))}</label>`;
+}
+
+function renderWelcome() {
+  if (!state.meta.date) state.meta.date = new Date().toISOString().slice(0, 10);
+  const counts = totals();
+  document.getElementById('stage').innerHTML = `
+    <p class="kicker">For the person checking this</p>
+    <h2 class="screen-title">Round two: are the fixes from the first test right?</h2>
+    <p class="lede">These checks cover what changed after the first round of testing: the order learners are asked in, failed courses, events marked Completed early, the testimonial tick box for DWP learners, brand and format in the admin report, and the new Organisation portal report. Sign in, try each check, and mark what happened.</p>
+    <div class="need">
+      <article><div class="mark">1</div><div><strong>Learner sign-ins</strong><p>The round-two test learners (CSAT-01 to CSAT-29). Each check names the one to use.</p></div></article>
+      <article><div class="mark">2</div><div><strong>Organisation owners</strong><p>CSAT-ORG-1 and CSAT-ORG-2: owners of two different organisations, for the new Data → Learner feedback page.</p></div></article>
+      <article><div class="mark">3</div><div><strong>Admin sign-ins</strong><p>CSAT-ADMIN-1 (IW Owner) and CSAT-ADMIN-2 (Business Development).</p></div></article>
+    </div>
+    <div class="fields">
+      ${field('tester', 'Your name', '', '<input type="text" data-meta="tester" value="VALUE" autocomplete="name">')}
+      ${field('environment', 'Where are you testing?', '', `<select data-meta="environment">
+        <option value="">Choose one</option>
+        <option ${state.meta.environment === 'The shared test site' ? 'selected' : ''}>The shared test site</option>
+        <option ${state.meta.environment === 'My own computer' ? 'selected' : ''}>My own computer</option>
+        <option ${state.meta.environment === 'I’m not sure' ? 'selected' : ''}>I’m not sure</option>
+      </select>`)}
+      ${field('date', 'Today’s date', '', '<input type="date" data-meta="date" value="VALUE">')}
+      ${field('accounts', 'Whose sign-ins did you use?', '', '<input type="text" data-meta="accounts" value="VALUE" placeholder="For example: test learner jo@…, my owner login, Sam from Finance">')}
+    </div>
+    <div class="actions">
+      <button type="button" class="primary" data-go="check">${counts.done ? 'Continue the checks' : 'Start the first check'}</button>
+      ${counts.done ? '<button type="button" class="ghost" data-go="done">After the test</button>' : ''}
+    </div>
+    <p class="saved-note">Your answers stay in this browser. The last page shows how to copy them into Jira, an email, or a message.</p>
+  `;
+}
+
+function renderCheck() {
+  const item = caseAt(state.index);
+  const { group, place } = groupFor(state.index);
+  const current = caseState(item.id);
+  const last = state.index === allCases().length - 1;
+  document.getElementById('stage').innerHTML = `
+    <p class="kicker">${escapeHtml(group.title)} · ${place} of ${group.cases.length}</p>
+    <h2 class="screen-title">${escapeHtml(item.title)}</h2>
+    <ol class="steps">
+      ${item.steps.map((step, index) => `<li><i>${index + 1}</i><span>${escapeHtml(step)}</span></li>`).join('')}
+    </ol>
+    <div class="see"><strong>What you should see</strong>${escapeHtml(item.see)}</div>
+    <p class="ask">How did it go?</p>
+    <div class="choices" role="group" aria-label="How did it go?">
+      ${[
+        ['pass', 'It worked', 'This matched what I should see'],
+        ['fail', 'Something’s wrong', 'This did not match'],
+        ['blocked', 'I couldn’t try this', 'I didn’t have what I needed']
+      ].map(([status, label, hint]) => `
+        <button type="button" class="choice ${status} ${current.status === status ? 'active' : ''}" data-status="${status}" aria-pressed="${current.status === status}">
+          ${label}<small>${hint}</small>
+        </button>
+      `).join('')}
+    </div>
+    <label class="note-label" for="notes">What did you see? <span class="hint" style="font-weight:400;color:var(--muted)">Optional</span></label>
+    <textarea id="notes" placeholder="Add anything that would help us understand. Leave this empty if it simply worked.">${escapeHtml(current.notes)}</textarea>
+    <div class="footer-nav">
+      <button type="button" class="ghost" data-go="${state.index === 0 ? 'welcome' : 'prev'}">${state.index === 0 ? 'Back to the start' : 'Previous check'}</button>
+      <button type="button" class="primary" data-go="${last ? 'done' : 'next'}">${last ? 'Finish and send results' : 'Next check'}</button>
+    </div>
+  `;
+}
+
+function renderDone() {
+  const counts = totals();
+  const problems = allCases().filter((item) => caseState(item.id).status === 'fail');
+  const skipped = allCases().filter((item) => caseState(item.id).status === 'blocked');
+  const unchecked = counts.total - counts.done;
+  const report = resultsText();
+  document.getElementById('stage').innerHTML = `
+    <p class="kicker">After the test</p>
+    <h2 class="screen-title">Send your results</h2>
+    <p class="lede">Someone else needs to see what you found. Copy the report below and paste it into Jira, an email, or a message. You do not need to retype the checks.</p>
+    <div class="need">
+      <article><div class="mark">1</div><div><strong>Copy the report</strong><p>Press Copy results. The full report is placed on your clipboard.</p></div></article>
+      <article><div class="mark">2</div><div><strong>Open where it should go</strong><p>Open the Jira ticket, or an email, Slack, or Teams message to the person who asked you to test.</p></div></article>
+      <article><div class="mark">3</div><div><strong>Paste</strong><p>Paste into a comment or the message. They will see your name, what worked, what needs a look, and any notes you wrote.</p></div></article>
+    </div>
+    <div class="summary">
+      <article class="ok"><div class="n">${counts.pass}</div>worked</article>
+      <article class="bad"><div class="n">${counts.fail}</div>need a look</article>
+      <article class="skip"><div class="n">${counts.blocked}</div>couldn’t try</article>
+    </div>
+    ${unchecked ? `<p class="saved-note">${unchecked} ${unchecked === 1 ? 'check has' : 'checks have'} no answer yet. You can still send this, or go back and finish them.</p>` : ''}
+    ${problems.length ? `<p><strong>Needs a look</strong></p><ul class="problem-list">${problems.map((item) => `<li>${escapeHtml(item.title)}${caseState(item.id).notes ? ` — ${escapeHtml(caseState(item.id).notes)}` : ''}</li>`).join('')}</ul>` : ''}
+    ${skipped.length ? `<p><strong>Couldn’t try</strong></p><ul class="problem-list">${skipped.map((item) => `<li>${escapeHtml(item.title)}</li>`).join('')}</ul>` : ''}
+    <label class="note-label" for="result-text">This is what will be pasted</label>
+    <textarea id="result-text" class="result-box" readonly>${escapeHtml(report)}</textarea>
+    <div class="actions">
+      <button type="button" class="primary" id="copy">Copy results</button>
+      <button type="button" class="ghost" id="print">Print</button>
+      <button type="button" class="ghost" data-go="check">Review the checks</button>
+      <button type="button" class="ghost" id="reset">Start again</button>
+    </div>
+    <p class="saved-note">If Copy results does not work, click inside the box, select everything, and copy it yourself.</p>
+  `;
+}
+
+function render() {
+  if (state.screen === 'welcome') renderWelcome();
+  else if (state.screen === 'done') renderDone();
+  else renderCheck();
+  renderChrome();
+}
+
+function go(target) {
+  if (target === 'welcome') state.screen = 'welcome';
+  else if (target === 'done') state.screen = 'done';
+  else if (target === 'check') state.screen = 'check';
+  else if (target === 'next') state.index += 1;
+  else if (target === 'prev') state.index -= 1;
+  saveState();
+  render();
+  window.scrollTo(0, 0);
+}
+
+function resultsText() {
+  const meta = state.meta;
+  const counts = totals();
+  const problems = allCases().filter((item) => caseState(item.id).status === 'fail');
+  const skipped = allCases().filter((item) => caseState(item.id).status === 'blocked');
+  const lineFor = (item) => {
+    const current = caseState(item.id);
+    return `- ${STATUS_LABEL[current.status]} — ${item.title}${current.notes.trim() ? ` — ${current.notes.trim()}` : ''}`;
+  };
+  const lines = [
+    'Learner CSAT (CEA-192) round two check',
+    '',
+    `Tester: ${meta.tester || '-'}`,
+    `Where: ${meta.environment || '-'}`,
+    `Date: ${meta.date || '-'}`,
+    `Sign-ins used: ${meta.accounts || '-'}`,
+    '',
+    `${counts.done} of ${counts.total} checked`,
+    `${counts.pass} worked`,
+    `${counts.fail} need a look`,
+    `${counts.blocked} couldn’t try`,
+    `${counts.total - counts.done} not checked`,
+    ''
+  ];
+
+  lines.push('Needs a look');
+  if (problems.length === 0) lines.push('- None');
+  problems.forEach((item) => lines.push(lineFor(item)));
+  lines.push('');
+
+  lines.push('Couldn’t try');
+  if (skipped.length === 0) lines.push('- None');
+  skipped.forEach((item) => lines.push(lineFor(item)));
+  lines.push('');
+
+  lines.push('Every check');
+  GROUPS.forEach((group) => {
+    lines.push('');
+    lines.push(group.title);
+    group.cases.forEach((item) => lines.push(lineFor(item)));
+  });
+
+  return lines.join('\n');
+}
+
+function showToast(message) {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2200);
+}
+
+document.body.addEventListener('click', async (event) => {
+  const statusButton = event.target.closest('button[data-status]');
+  if (statusButton) {
+    const current = caseState(caseAt(state.index).id);
+    current.status = current.status === statusButton.dataset.status ? '' : statusButton.dataset.status;
+    saveState();
+    render();
+    return;
+  }
+  const goButton = event.target.closest('[data-go]');
+  if (goButton) {
+    go(goButton.dataset.go);
+    return;
+  }
+  const navButton = event.target.closest('[data-goto]');
+  if (navButton) {
+    state.screen = 'check';
+    state.index = Number(navButton.dataset.goto);
+    saveState();
+    render();
+    return;
+  }
+  if (event.target.id === 'copy') {
+    const text = resultsText();
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Copied. Open Jira, an email, or a message, then paste.');
+    } catch {
+      window.prompt('Copy your answers:', text);
+    }
+  }
+  if (event.target.id === 'print') window.print();
+  if (event.target.id === 'reset') {
+    if (!window.confirm('Clear your answers in this browser and start again?')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    window.location.reload();
+  }
+});
+
+document.body.addEventListener('input', (event) => {
+  const meta = event.target.dataset.meta;
+  if (meta) {
+    state.meta[meta] = event.target.value;
+    saveState();
+    return;
+  }
+  if (event.target.id === 'notes') {
+    caseState(caseAt(state.index).id).notes = event.target.value;
+    saveState();
+  }
+});
+
+document.body.addEventListener('change', (event) => {
+  if (event.target.id !== 'jump') return;
+  const value = event.target.value;
+  if (value === 'welcome' || value === 'done') state.screen = value;
+  else {
+    state.screen = 'check';
+    state.index = Number(value);
+  }
+  saveState();
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
